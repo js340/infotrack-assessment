@@ -1,0 +1,11 @@
+@InfoTrack.SolicitorScraper.Api_HostAddress = http://localhost:5233
+
+POST {{InfoTrack.SolicitorScraper.Api_HostAddress}}/api/solicitors/search
+Accept: application/json
+Content-Type: application/json
+
+{
+  "locations": ["London", "Birmingham"]
+}
+
+###
