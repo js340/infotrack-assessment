@@ -24,8 +24,8 @@ public class SolicitorSearchService : ISolicitorSearchService
         CancellationToken cancellationToken = default)
     {
         var locations = request.Locations
-            .Select(location => location.Trim())
             .Where(location => !string.IsNullOrWhiteSpace(location))
+            .Select(location => location.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 

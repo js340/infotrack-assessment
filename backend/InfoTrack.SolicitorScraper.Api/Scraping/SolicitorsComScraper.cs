@@ -4,46 +4,81 @@ namespace InfoTrack.SolicitorScraper.Api.Scraping;
 
 public class SolicitorsComScraper : ISolicitorScraper
 {
+    private readonly HttpClient _httpClient;
     private readonly ISolicitorHtmlParser _htmlParser;
     private readonly SolicitorsUrlBuilder _urlBuilder;
+    private readonly ILogger<SolicitorsComScraper> _logger;
 
-    public SolicitorsComScraper(ISolicitorHtmlParser htmlParser, SolicitorsUrlBuilder urlBuilder)
+    public SolicitorsComScraper(
+        HttpClient httpClient,
+        ISolicitorHtmlParser htmlParser,
+        SolicitorsUrlBuilder urlBuilder,
+        ILogger<SolicitorsComScraper> logger)
     {
+        _httpClient = httpClient;
         _htmlParser = htmlParser;
         _urlBuilder = urlBuilder;
+        _logger = logger;
     }
 
-    public Task<IReadOnlyCollection<SolicitorListing>> SearchAsync(
+    public async Task<IReadOnlyCollection<SolicitorListing>> SearchAsync(
         string location,
         CancellationToken cancellationToken = default)
     {
-        _ = _urlBuilder.BuildSearchUrl(location);
-        _ = _htmlParser.Parse(string.Empty, location);
+        var searchUrl = _urlBuilder.BuildConveyancingLocationUrl(location);
 
-        IReadOnlyCollection<SolicitorListing> placeholderListings =
-        [
-            new SolicitorListing
+        _logger.LogInformation(
+            "Starting solicitors.com scrape for location {Location} at {SearchUrl}",
+            location,
+            searchUrl);
+
+        try
+        {
+            using var response = await _httpClient.GetAsync(searchUrl, cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
             {
-                FirmName = $"{location} Legal Partners",
-                Location = location,
-                Address = $"1 High Street, {location}",
-                PhoneNumber = "020 0000 0000",
-                WebsiteUrl = "https://example.com",
-                ProfileUrl = "https://www.solicitors.com/example-profile",
-                AreasOfLaw = ["Conveyancing", "Family Law"]
-            },
-            new SolicitorListing
-            {
-                FirmName = $"{location} Solicitors LLP",
-                Location = location,
-                Address = $"25 Market Road, {location}",
-                PhoneNumber = "0121 000 0000",
-                WebsiteUrl = "https://example.org",
-                ProfileUrl = "https://www.solicitors.com/example-profile-2",
-                AreasOfLaw = ["Commercial Property", "Wills and Probate"]
+                _logger.LogWarning(
+                    "Solicitors.com scrape failed for location {Location}. Status code: {StatusCode}",
+                    location,
+                    response.StatusCode);
+
+                return [];
             }
-        ];
 
-        return Task.FromResult(placeholderListings);
+            var html = await response.Content.ReadAsStringAsync(cancellationToken);
+            var listings = _htmlParser.Parse(html, location);
+
+            _logger.LogInformation(
+                "Parsed {ListingCount} solicitor listings for location {Location}",
+                listings.Count,
+                location);
+
+            return listings;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("Solicitors.com scrape timed out for location {Location}", location);
+
+            return [];
+        }
+        catch (HttpRequestException exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Solicitors.com scrape failed for location {Location}",
+                location);
+
+            return [];
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Solicitors.com scrape could not be completed for location {Location}",
+                location);
+
+            return [];
+        }
     }
 }
