@@ -1,4 +1,4 @@
-# InfoTrack Solicitor Scraper
+# InfoTrack Solicitor Finder
 
 ## Project Overview
 
@@ -7,9 +7,9 @@ This application searches solicitors.com conveyancing results for selected UK lo
 The project has two parts:
 
 - A .NET 8 Web API backend that scrapes solicitors.com conveyancing result pages by location.
-- A React TypeScript frontend, built with Vite, that lets the user choose locations, run a search, filter table results, and view solicitor contact details.
+- A React TypeScript frontend built with Vite.
 
-The backend fetches live HTML from solicitors.com, extracts solicitor listings, merges duplicates, builds a small report summary, and returns JSON to the frontend.
+The user chooses locations in the frontend, runs a search, and views the results in a table. The backend fetches live HTML from solicitors.com, extracts solicitor listings, merges duplicate entries, and returns JSON.
 
 ## Project Structure
 
@@ -102,9 +102,9 @@ The backend usually runs at:
 
 <http://localhost:5233/>
 
-Check the terminal output for the actual port if it differs. Change the vite.config.ts file with the correct port if necssary. 
+Check the terminal output for the actual port if it differs. If the backend uses a different port, update the proxy target in `frontend/infotrack-solicitor-client/vite.config.ts`.
 
-## How To Run The Frontend
+## Run The Frontend
 
 From the project root:
 
@@ -141,6 +141,18 @@ Check the Vite terminal output for the actual port if it differs.
 4. Choose the locations you want to search.
 5. Click **Search solicitors**.
 
+## Test The Backend With Curl
+
+With the backend running:
+
+```bash
+curl -X POST http://localhost:5233/api/solicitors/search \
+  -H "Content-Type: application/json" \
+  -d '{"locations":["London","Birmingham"]}'
+```
+
+The response contains a summary and `resultsByLocation` array.
+
 ## Frontend To Backend Connection
 
 The frontend calls:
@@ -161,7 +173,7 @@ server: {
 
 This lets the frontend use a relative API URL while the backend runs on `http://localhost:5233`.
 
-## Build Checks Before Submission
+## How to Build And Test Checks
 
 Backend:
 

@@ -4,11 +4,6 @@ public class SolicitorsUrlBuilder
 {
     private const string BaseUrl = "https://www.solicitors.com";
 
-    public Uri BuildSearchUrl(string location)
-    {
-        return BuildConveyancingLocationUrl(location);
-    }
-
     public Uri BuildConveyancingLocationUrl(string location)
     {
         var normalisedLocation = location
